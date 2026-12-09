@@ -33,8 +33,6 @@ chmod +x reserve.sh
 | `reserve.sh` | 起動中に実行。容量計算、hook/premount の設置、initramfs 再構築、作業指示 `job` の記録 |
 | `initramfs-hook` | initramfs に `resize2fs` / `sfdisk` / 本物 `mke2fs` 等を同梱する |
 | `initramfs-local-premount` | 次回起動時に実際に縮小・作成・フォーマットを行う |
-| `clonezilla-auto.sh` | Clonezilla Live ISO ループバックブートで無人バックアップ/リストアを行うヘルパー本体 |
-| `setup-clonezilla-iso.sh` | Clonezilla ISO の検出・改名・検証と、ヘルパー設置・GRUB手動エントリ追加を行う準備スクリプト |
 | `README.md` | この手順書 |
 
 ## 前提条件（対象環境）
@@ -122,77 +120,12 @@ ls /etc/antix-isopart/   # job が消えていること
 
 `/iso` は root 所有のため、ISOファイルの配置は `sudo cp` 等で行います。
 
-## Clonezillaバックアップ/復元（ISOループバック方式）
+## 関連：Clonezillaバックアップ/復元
 
-`/iso` パーティションに保存した Clonezilla Live ISO を GRUB ループバックで起動し、
-無人でパーティション単位のバックアップ/リストアを行います
-（ubuntuui の「バックアップ/復元」と同方式。展開せずISOファイルのまま使います）。
-
-### 前提
-
-- `/iso` パーティションが作成・マウント済みであること（上記手順の完了状態）
-- Clonezilla Live (amd64) の ISO ファイルが `/iso` 直下にあること
-  - `clonezilla-live-*.iso` という名前でなくても構いません
-    （例: `download` という名前のISOも自動検出されます）
-  - セットアップ時に `clonezilla-live-<バージョン>.iso` へ自動で改名されます
-  - ISOが無い場合はセットアップ時にSourceForgeから最新版を自動で
-    ダウンロードします（`--download-latest` で既存ISOがあっても最新版を取得）
-
-### セットアップ
-
-```sh
-cd antix-resize
-sudo ./setup-clonezilla-iso.sh --show            # 検出結果を確認（変更しない）
-sudo ./setup-clonezilla-iso.sh                   # セットアップを実行
-sudo ./setup-clonezilla-iso.sh --download-latest # 最新版ISOを取得して使う場合
-```
-
-セットアップでは、ISOの検証（`live/vmlinuz` 等の存在確認）、
-`/usr/local/sbin/clonezilla-backup` / `clonezilla-restore` の設置、
-GRUBメニューへの手動起動用エントリ「Clonezilla Live (iso loopback)」の追加、
-デスクトップへの「バックアップ」「復元」ショートカット作成（クリックで
-ターミナルが開いて実行されます）と `update-grub` を行います。
-
-### バックアップ
-
-```sh
-sudo clonezilla-backup
-```
-
-- 保存先パーティションを選択します（既定は `/iso` パーティション）
-- イメージ名は `antix-YYYY-MM-DD`（同名がある場合は日時付きになります）
-- 対象は EFI / `/boot`（別パーティション時）/ ルートパーティションです
-- 準備ができたら再起動を聞かれるので、再起動するとClonezilla Liveが
-  自動でバックアップして再起動し、通常のantiXに戻ります
-
-### リストア
-
-```sh
-sudo clonezilla-restore
-```
-
-- リストア元のパーティションとイメージを選択し、`yes` と入力して確定すると
-  再起動して自動でリストアします
-- **対象パーティション（EFI/boot/ルート）はバックアップ内容で上書きされます**
-- 実行前に対象とイメージを必ず確認してください
-
-### 仕組み
-
-- GRUBエントリは実行ごとに `/etc/grub.d/40_custom` へ動的に生成されます
-  （旧エントリは置き換えられ、変更前の `40_custom` は `/root/grub-backups/` に保存）
-- `GRUB_DEFAULT=saved` と `grub-reboot` により、次回起動のみClonezillaが起動します
-- `toram` によりClonezilla本体をRAMへ展開するため、起動元の `/iso` パーティションを
-  読み書き可能にマウントしてイメージ保存先に使えます
-- イメージの保存先には十分な空き容量が必要です（圧縮されるため、対象の使用量より
-  少ない空きでも可能な場合があります）
-
-### アンインストール
-
-```sh
-sudo ./setup-clonezilla-iso.sh --uninstall
-```
-
-GRUBエントリとヘルパーを削除し、`update-grub` を再実行します（ISOファイル自体は残します）。
+このリポジトリは `/iso` パーティションの作成（リサイズ）までを担当します。
+作成した `/iso` を使った Clonezilla Live ISO のループバックブートによる
+自動バックアップ/リストアは、専用リポジトリ
+[antix-clonezilla](https://github.com/hirogura/antix-clonezilla) の手順で行えます。
 
 ## 中止・失敗時
 
