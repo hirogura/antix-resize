@@ -5,6 +5,27 @@ antiX（ext4ルート）のパーティションを縮小し、ディスク後�
 起動中のターミナルで容量を予約し、**次回起動時（initramfs、ルート未マウント時）**に
 ext4 の縮小とパーティション作成を自動実行します。
 
+## 最初に：GitHubからファイルを取得する
+
+別環境では、まずこのリポジトリから必要なファイル一式を取得します。
+
+```sh
+# git が無い環境では先にインストールする (Debian/antiX の場合)
+sudo apt update && sudo apt install -y git
+
+git clone https://github.com/hirogura/antix-resize.git
+cd antix-resize
+ls -l reserve.sh initramfs-hook initramfs-local-premount README.md
+chmod +x reserve.sh
+```
+
+- 以後の手順は、この取得したフォルダ（`antix-resize`）の中で実行します。
+- `reserve.sh` 単体では動きません。`initramfs-hook` / `initramfs-local-premount` を
+  含めた一式が必要です。
+- git を使わない場合は、GitHub ページの **Code → Download ZIP** でも取得できます。
+  その場合は展開したフォルダへ移動し、`reserve.sh` に実行権限を付けてください
+  （`chmod +x reserve.sh`）。
+
 ## ファイル
 
 | ファイル | 役割 |
@@ -37,12 +58,12 @@ findmnt -n -o SOURCE,FSTYPE /
 
 - 対象ディスクのバックアップを取得する（必須）
 - ノートPC等は電源に接続する
-- このフォルダ一式（4ファイル）を別環境へコピーする（`reserve.sh` 単体では動きません）
+- 上記「最初に」で GitHub から取得したフォルダ（`antix-resize`）で作業する
 
 ### 1. 計画を確認する（何も変更しない）
 
 ```sh
-cd antix-isopart-bundle
+cd antix-resize
 sudo ./reserve.sh --dry-run 10G
 ```
 
